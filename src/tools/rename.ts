@@ -3,7 +3,7 @@ import { HarnessError } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { WorkspaceId } from '@deepseek-ai/dsh-workspace'
 import { requireApproval } from '../approval.js'
-import { projectWorkspace, WORKSPACE_OBJECT_SCHEMA } from '../value.js'
+import { projectWorkspace, workspaceDirectory, WORKSPACE_OBJECT_SCHEMA } from '../value.js'
 
 /** 判断可选文本是否提供了有意义的新值。 */
 function hasText(value: string | undefined): boolean {
@@ -64,7 +64,7 @@ export function applyRenameTool(ctx: Context): void {
       // 只改标题：低风险，直接执行，无需审批。
       if (!hasPath) {
         await ws.setTitle(args.new_title as string)
-        return { workspace: projectWorkspace(ws), repointed: false, note: '已更新显示标题。' }
+        return { workspace: projectWorkspace(ctx.workspaceRegistry, ws), repointed: false, note: '已更新显示标题。' }
       }
 
       // 改路径：先做无副作用的预检（目录存在性 + 冲突），再审批，最后提交。
@@ -87,7 +87,7 @@ export function applyRenameTool(ctx: Context): void {
       if (existingAtNewPath !== undefined && String(existingAtNewPath.id) === args.workspace_id) {
         // 新路径就是当前注册路径本身：退化为仅改标题（如有）。
         if (hasTitle) await ws.setTitle(args.new_title as string)
-        return { workspace: projectWorkspace(ws), repointed: false, note: '新路径与当前注册路径相同，仅按需更新标题。' }
+        return { workspace: projectWorkspace(ctx.workspaceRegistry, ws), repointed: false, note: '新路径与当前注册路径相同，仅按需更新标题。' }
       }
 
       const newTitle = hasTitle ? (args.new_title as string) : ws.title
@@ -95,7 +95,7 @@ export function applyRenameTool(ctx: Context): void {
         ctx,
         exec,
         'rename_workspace',
-        "将工作区 '" + ws.title + "'（" + ws.path + "）的注册路径重新指向 '" + args.new_path + "'；旧注册将被删除，原会话关联不会迁移。",
+        "将工作区 '" + ws.title + "'（" + workspaceDirectory(ctx.workspaceRegistry, ws) + "）的注册路径重新指向 '" + args.new_path + "'；旧注册将被删除，原会话关联不会迁移。",
       )
 
       // 先建新注册、成功后再删旧注册：把「先删后建」的不可恢复数据丢失风险
@@ -104,7 +104,7 @@ export function applyRenameTool(ctx: Context): void {
       const repointed = await ctx.workspaceRegistry.create(args.new_path as string, newTitle)
       await ctx.workspaceRegistry.delete(id)
       return {
-        workspace: projectWorkspace(repointed),
+        workspace: projectWorkspace(ctx.workspaceRegistry, repointed),
         repointed: true,
         note: '已删除旧注册并重新注册到新路径，生成了新的工作区 id；原会话关联(sessionIds)未自动迁移，需重新关联。',
       }

@@ -5,13 +5,14 @@
 
 export interface MockWorkspace {
   id: string
+  /** 测试便利字段：mock 记录的工作区路径（真实 0.4.0 Workspace 已无 path，经 environments.mainDirectory 读取）。 */
   path: string
+  defaultEnvironmentId: string
   title: string
   createdAt: string
   updatedAt: string
   sessionIds: string[]
   setTitle: (title: string) => Promise<void>
-  status: () => Promise<'ok' | 'missing-dir'>
 }
 
 export interface MockRegistry {
@@ -20,6 +21,11 @@ export interface MockRegistry {
   knownDirs: Set<string>
   /** 归档会话 id 集合（模拟 registry 全局归档集合 archivedSessionIds）。 */
   archivedSessionIds: string[]
+  /** 模拟 0.4.0 EnvironmentStore：主目录查询 + 目录可用性检查（不在 knownDirs 视为不可用）。 */
+  environments: {
+    mainDirectory: (id: string) => string
+    unavailable: (resources: readonly { kind: 'dir'; path: string }[]) => Promise<readonly { kind: 'dir'; path: string }[]>
+  }
   list: () => MockWorkspace[]
   get: (id: string) => MockWorkspace | undefined
   create: (path: string, title?: string) => Promise<MockWorkspace>
@@ -42,16 +48,21 @@ export function createMockRegistry(knownDirs: string[] = []): MockRegistry {
   let nextId = 1
   let createError: Error | undefined = undefined
 
+  const envDirs = new Map<string, string>()
+
   const makeWorkspace = (path: string, title?: string): MockWorkspace => {
+    const id = 'ws-' + nextId++
+    const envId = 'env-' + id
+    envDirs.set(envId, path)
     const ws: MockWorkspace = {
-      id: 'ws-' + nextId++,
+      id,
       path,
+      defaultEnvironmentId: envId,
       title: title ?? (path.split('/').pop() || path),
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
       sessionIds: [],
       setTitle: async (t: string) => { ws.title = t },
-      status: async () => 'ok',
     }
     return ws
   }
@@ -62,6 +73,14 @@ export function createMockRegistry(knownDirs: string[] = []): MockRegistry {
     archivedSessionIds: [],
     get createError() { return createError },
     set createError(value: Error | undefined) { createError = value },
+    environments: {
+      mainDirectory: (id: string) => {
+        const dir = envDirs.get(String(id))
+        if (dir === undefined) throw new Error('EnvironmentUnknownError: ' + String(id))
+        return dir
+      },
+      unavailable: async (resources) => resources.filter((r) => !knownDirsSet.has(r.path)),
+    },
     list: () => [...records.values()],
     get: (id: string) => records.get(String(id)),
     create: async (path: string, title?: string) => {

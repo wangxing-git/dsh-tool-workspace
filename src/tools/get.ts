@@ -2,7 +2,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { HarnessError } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { WorkspaceId } from '@deepseek-ai/dsh-workspace'
-import { projectWorkspace, WORKSPACE_OBJECT_SCHEMA } from '../value.js'
+import { projectWorkspace, workspaceStatus, WORKSPACE_OBJECT_SCHEMA } from '../value.js'
 
 export function applyGetTool(ctx: Context): void {
   ctx.tools.register(defineTool({
@@ -30,7 +30,8 @@ export function applyGetTool(ctx: Context): void {
       if (ws === undefined) {
         throw new HarnessError("未找到工作区 '" + args.workspace_id + "'", 'WORKSPACE_NOT_FOUND')
       }
-      return { workspace: { ...projectWorkspace(ws), status: await ws.status() } }
+      const registry = ctx.workspaceRegistry
+      return { workspace: { ...projectWorkspace(registry, ws), status: await workspaceStatus(registry, ws) } }
     },
     presentCall: (args) => ({ card: 'generic', title: '查看工作区', kind: 'read', rawInput: args.workspace_id }),
   }))

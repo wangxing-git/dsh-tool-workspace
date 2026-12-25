@@ -54,7 +54,7 @@ export function applyCreateTool(ctx: Context): void {
           'WORKSPACE_PATH_INVALID',
         )
       }
-      return { workspace: projectWorkspace(ws), reused: existing !== undefined }
+      return { workspace: projectWorkspace(ctx.workspaceRegistry, ws), reused: existing !== undefined }
     },
     presentCall: (args) => ({ card: 'generic', title: '注册工作区', kind: 'other', rawInput: args.path }),
   }))

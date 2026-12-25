@@ -1,4 +1,4 @@
-import type { Workspace } from '@deepseek-ai/dsh-workspace';
+import type { Workspace, WorkspaceRegistry } from '@deepseek-ai/dsh-workspace';
 /**
  * Workspace 实体 → 模型可见 JSON 的纯投影。
  * 品牌类型（WorkspaceId / SessionId）在运行时就是字符串，这里统一 String() 化，
@@ -13,8 +13,12 @@ export interface WorkspaceProjection {
     sessionCount: number;
     sessionIds: string[];
 }
+/** 工作区默认环境的主目录：0.4.0 起 Workspace 不再持有 path，目录由 environments 表给出。 */
+export declare function workspaceDirectory(registry: WorkspaceRegistry, ws: Workspace): string;
+/** 目录存在性实时检查：与旧 Workspace.status() 同语义（ok / missing-dir）。 */
+export declare function workspaceStatus(registry: WorkspaceRegistry, ws: Workspace): Promise<'ok' | 'missing-dir'>;
 /** 把 registry 实体投影为稳定的模型可见对象（不含实时的目录 status）。 */
-export declare function projectWorkspace(ws: Workspace): WorkspaceProjection;
+export declare function projectWorkspace(registry: WorkspaceRegistry, ws: Workspace): WorkspaceProjection;
 /**
  * workspace 对象的共享 output schema（status 为可选字段）。
  * 用 as const satisfies 保持精确字面量类型，让 defineTool 的 InferValue 推断出
