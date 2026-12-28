@@ -15,7 +15,8 @@ export interface WorkspaceProjection {
 }
 /** 工作区默认环境的主目录：0.4.0 起 Workspace 不再持有 path，目录由 environments 表给出。 */
 export declare function workspaceDirectory(registry: WorkspaceRegistry, ws: Workspace): string;
-/** 目录存在性实时检查：与旧 Workspace.status() 同语义（ok / missing-dir）。 */
+/** 目录存在性实时检查：与旧 Workspace.status() 同语义（ok / missing-dir）。
+ * 0.4.0 起 Workspace.status() 已移除，改由 registry.environments.unavailable 检查主目录。 */
 export declare function workspaceStatus(registry: WorkspaceRegistry, ws: Workspace): Promise<'ok' | 'missing-dir'>;
 /** 把 registry 实体投影为稳定的模型可见对象（不含实时的目录 status）。 */
 export declare function projectWorkspace(registry: WorkspaceRegistry, ws: Workspace): WorkspaceProjection;
